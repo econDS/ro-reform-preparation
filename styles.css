@@ -580,3 +580,14 @@ details.reform-fold>.field-hint{margin-bottom:16px}
 /* In the half-width input column the price heading stacks: title, then actions. */
 .controls-column>.prices-panel>.section-heading{flex-wrap:wrap;align-items:flex-start}
 .controls-column>.prices-panel>.section-heading>.section-actions{margin-left:74px}
+
+/* ---- Exchange steps: lead with the number typed into the NPC window ------- */
+.recipe-step .recipe-title{font-size:13px;font-weight:600;color:var(--muted)}
+.recipe-count{display:flex;align-items:baseline;gap:8px;margin-top:4px;font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink)}
+.recipe-count b{font-size:30px;line-height:1.1;color:var(--soft-ink)}
+.recipe-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:13.5px;font-weight:500;color:var(--ink)}
+.recipe-pick b{font-weight:700}
+.recipe-step .recipe-title small{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line-strong)}
+.recipe-materials{font-size:12.5px;color:var(--muted)}
+.recipe-materials-label{color:var(--faint)}
+.recipe-step .recipe-fee{align-self:start;font-size:15px}

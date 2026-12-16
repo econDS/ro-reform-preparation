@@ -363,8 +363,13 @@ function renderResults() {
   };
   $('recipe-steps').innerHTML=configs.filter(([key])=>plan.steps[key]>0).map(([key,title,a,source,b,target,fee,npc])=>{
     const n=plan.steps[key], input=a*n;
-    const feeCell=fee?`<div class="recipe-fee">${z(n*fee)}<small>${fmt(n)} ชุด × ${z(fee)}</small></div>`:`<div class="recipe-fee recipe-fee-free">ไม่มีค่าแลก<small>${fmt(n)} ชุด</small></div>`;
-    return `<div class="recipe-step"><span class="recipe-order">${++order}</span><div class="recipe-title">${title} <small><span class="recipe-materials"><span>${icon(recipeItems[key][0])}${copyName(recipeItems[key][0],source)} ${fmt(input)}</span><span aria-hidden="true">→</span><span>${icon(recipeItems[key][1])}${copyName(recipeItems[key][1],target)} ${fmt(b*n)}</span></span>${sourceNote(key,input)}${npcLine(npc)}</small></div>${feeCell}</div>`;
+    const feeCell=fee?`<div class="recipe-fee">${z(n*fee)}<small>${fmt(n)} ชุด × ${z(fee)}</small></div>`:`<div class="recipe-fee recipe-fee-free">ไม่มีค่าแลก</div>`;
+    // The number the player types into the NPC window is the quantity of
+    // sets, not the amount of input material, so that is the headline. It is
+    // one trade with a quantity, never N separate trades.
+    const out=recipeItems[key][1];
+    const count=`<span class="recipe-count"><span>ใส่จำนวน</span><b>${fmt(n)}</b><span>ใน NPC</span></span><span class="recipe-pick">เลือก ${icon(out)}${copyName(out)} · แลกรอบเดียวได้ครบ ${fmt(b*n)} ${unit(out)}</span>`;
+    return `<div class="recipe-step"><span class="recipe-order">${++order}</span><div class="recipe-title">${title} ${count}<small><span class="recipe-materials"><span class="recipe-materials-label">ใช้</span><span>${icon(recipeItems[key][0])}${copyName(recipeItems[key][0],source)} ${fmt(input)}</span><span aria-hidden="true">→</span><span class="recipe-materials-label">ได้</span><span>${icon(recipeItems[key][1])}${copyName(recipeItems[key][1],target)} ${fmt(b*n)}</span></span>${sourceNote(key,input)}${npcLine(npc)}</small></div>${feeCell}</div>`;
   }).join('')||'<div class="empty-message">'+(state.quantity?(rows.length?'✓ ไม่ต้องแลกกับ NPC เลย · ซื้อหินตามรายการด้านบนได้เลย':'✓ มีหินครบแล้ว ไม่ต้องทำอะไรเพิ่ม'):'ใส่จำนวนหินที่ต้องการก่อน แล้วขั้นตอนจะขึ้นตรงนี้')+'</div>';
   markPlanRows(plan);
   // Default prices are a snapshot, not the live market. Point at the ones this
