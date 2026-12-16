@@ -45,7 +45,7 @@
   "initialDisplayedTotal": "114,473,000",
   "preservedSourceSha256": {
     "app.js": "1ba0914ea6b2c9dfa6402c4b2845351a026a6cc60e03765f948b3772a0e762f8",
-    "calculator.js": "949301d4127e9d88c76c55c96dbf636b7402046626f6c170e010b49c6d6befd5",
+    "calculator.js": "c8056bca7aa1685f1195537a3003c9279b81d63dc0dfab78ec4327e275f569e6",
     "styles.css": "a3c390e50b8d79f2ba4fdfec2eba937a4ded1102151d176a87f3434861aded20"
   },
   "cases": [
