@@ -486,3 +486,30 @@ test('each material keeps one Thai classifier everywhere it is counted',()=>{
  assert.match(html,/ใส่ราคาต่อหน่วย \(z\)/);
  assert.doesNotMatch(html,/ราคาต่อชิ้น|ราคา \/ ชิ้น/);
 });
+
+test('incomplete market plan blocks NPC instructions until sufficient stock is available', () => {
+ const s=R.defaults(); Object.assign(s,{type:'armor',grade:3,quantity:1});
+ for(const k of R.materialKeys){s.prices[k]='';s.limits[k]=0;}
+ s.prices.armorOreLow=100; s.limits.armorOreLow=130;
+ const app=boot(JSON.stringify(s));
+ const steps=()=>app.element('recipe-steps').innerHTML;
+ assert.match(steps(),/ยังแลกตามแผนนี้ไม่ได้/);
+ assert.doesNotMatch(steps(),/recipe-count|Supreme Stone/);
+ app.input({limit:'armorOreLow'},'135');
+ assert.doesNotMatch(steps(),/ยังแลกตามแผนนี้ไม่ได้/);
+ assert.equal((steps().match(/class="recipe-count"/g)||[]).length,4);
+ assert.match(steps(),/ใช้<\/span>.*?135/);
+});
+test('Rough cards show actual lot total or missing units instead of a bogus saving', () => {
+ const s=R.defaults();
+ for(const {key,ore} of R.BULK){
+   s.prices[key]=19000;s.prices[ore]=500;s.limits[ore]=1;s.tiers[ore]=[{price:1200,qty:19}];
+ }
+ let html=boot(JSON.stringify(s)).element('compare-blocks').innerHTML;
+ assert.equal((html.match(/23,300 z/g)||[]).length,2);
+ assert.equal((html.match(/ซื้อก้อนใหญ่คุ้มกว่า/g)||[]).length,2);
+ for(const {ore} of R.BULK)s.tiers[ore]=[];
+ html=boot(JSON.stringify(s)).element('compare-blocks').innerHTML;
+ assert.equal((html.match(/อีก 19/g)||[]).length,2);
+ assert.doesNotMatch(html,/ประหยัด|ซื้อ Rough มารวมเองคุ้มกว่า/);
+});

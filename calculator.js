@@ -288,12 +288,18 @@
   function comparison(input, key = 'shadow') {
     const s = sanitize(input);
     const bulk = BULK.find(b => b.key === key) || BULK[0];
-    // With several price lots, compare on the cheapest one of each.
-    const cheapest=k=>lots(s,k)[0]?.price ?? Infinity;
-    const direct=cheapest(bulk.key), ore=cheapest(bulk.ore);
-    return {key:bulk.key, ore:bulk.ore,
-      direct:Number.isFinite(direct)?direct:null, combined:Number.isFinite(ore)?ore*20:null,
-      breakEven:Number.isFinite(direct)?direct/20:null};
+    // Price only executable purchases from the cheapest available lots.
+    const quote = (item, n) => {
+      const priced = Number.isFinite(price(s.prices[item])) ||
+        s.tiers[item].some(t => Number.isFinite(price(t.price)));
+      const {parts, unfilled} = split(lots(s, item), n);
+      return {cost:unfilled ? null : parts.reduce((sum, part) => sum + part.n*part.price, 0),
+        short:priced ? unfilled : null};
+    };
+    const direct = quote(bulk.key, 1), rough = quote(bulk.ore, 20);
+    return {key:bulk.key, ore:bulk.ore, direct:direct.cost, combined:rough.cost,
+      directShort:direct.short, roughShort:rough.short,
+      breakEven:direct.cost==null ? null : direct.cost/20};
   }
   // Three routes the UI compares side by side. `best` is the plan the app
   // actually recommends, so it is computed once here and reused by the caller

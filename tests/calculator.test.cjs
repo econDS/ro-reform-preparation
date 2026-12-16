@@ -312,3 +312,25 @@ test('several price lots are bought cheapest first and listed per price', () => 
   assert.equal(plan.total, 300*6200 + 100*6490 + 80*10000 + 20*45555);
   assert.equal(R.sanitize({tiers:{shadow:[{price:'x',qty:-1},{price:5,qty:2.9}]}}).tiers.shadow[1].qty, 2);
 });
+
+test('Rough comparison prices all 20 units across lots and distinguishes missing supply', () => {
+  for (const {key,ore} of R.BULK) {
+    const s=R.defaults();
+    s.prices[key]=19000; s.prices[ore]=500; s.limits[ore]=1;
+    s.tiers[ore]=[{price:1200,qty:19}];
+    assert.deepEqual(R.comparison(s,key),{key,ore,direct:19000,combined:23300,directShort:0,roughShort:0,breakEven:950});
+    s.tiers[ore]=[];
+    assert.equal(R.comparison(s,key).roughShort,19);
+    assert.equal(R.comparison(s,key).combined,null);
+    s.limits[ore]=0;
+    assert.equal(R.comparison(s,key).roughShort,20);
+    s.prices[ore]='';
+    assert.equal(R.comparison(s,key).roughShort,null);
+    s.prices[ore]=500; s.limits[ore]=20; s.limits[key]=0;
+    assert.equal(R.comparison(s,key).combined,10000);
+    assert.equal(R.comparison(s,key).directShort,1);
+    assert.equal(R.comparison(s,key).direct,null);
+    s.limits[ore]='';
+    assert.equal(R.comparison(s,key).combined,10000);
+  }
+});
