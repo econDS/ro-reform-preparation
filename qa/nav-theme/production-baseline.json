@@ -3,7 +3,7 @@
   "files": {
     ".gitignore": "8ffe9de56bd30c1a95cd945262d6e3ac355ada4111551dde41f67851b9f1fc55",
     ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "app.js": "0b6ac70707d35cfa9fc0ed248b47fb6086004c7555628fa1ba1b6991ea1782c4",
+    "app.js": "bf27d35233a029b082906c2bef519221809ed36976c74737fbe234c34ef98705",
     "assets/items/1000419.png": "5e7ae0f1114d31659b5429665929022f16b21f66bc5cc99760e7638dfc318cad",
     "assets/items/1000420.png": "c5900573418fd060a3a79e8bdfd4d9fe23c61d682f9ecc98cb774315365eb641",
     "assets/items/1000423.png": "e920d0d4b18b971950dee1668e0caeae107fe48f0122222806fdc2af12b0fc9b",
@@ -39,7 +39,7 @@
     "assets/ro-suite/1.4.1/catalog.snapshot.json": "a198338ddcb7857094ef950fb1315c532840cf53ac8e7a69b331d8cb4a87dd5d",
     "assets/ro-suite/1.4.1/nav.js": "a51d69610e73c2c25d5167c1001d2cded4770e7af67f1fc92695fabafd07b590",
     "assets/ro-suite/1.4.1/nav.lock.json": "28543178d99fb8269d3a41ead7105e7c0a9db3fa7654c4910ca05bc94099bde7",
-    "calculator.js": "d88332941b08646e21e0341c26bcae870416aa086dd40aeb7bdf0754c76cedaa",
+    "calculator.js": "69e1e8714432c1f935bdb2633fc85ac3f6c3becfcb547e4a32125d265448bc0c",
     "index.html": "9dbb20b24f5f07e9cf6d327fa9e4a4c65660ec9e1cd590d6600a0b6120fdb79c",
     "package.json": "4d8ef753fb6a481ccf65acf1be55fdfd898fb6584646781e8db275b2b320982d",
     "reform-workshop-github-pages.zip": "2a0d9cd647a262ca02c38615bd8dc58aa3a30220bc4ce740ebb8b32b1748e3cb",

@@ -79,7 +79,7 @@ test('reset prices restores every default without clearing inventory',()=>{
  const saved=JSON.parse(app.store.get('reform-workshop.v1'));
  assert.equal(saved.inventory.shadow,7);
  assert.equal(saved.prices.shadow,19000);
- assert.equal(app.element('save-status').textContent,'✓ คืนราคาเริ่มต้นและบันทึกแล้ว');
+ assert.equal(app.element('save-status').textContent,'✓ คืนราคาเริ่มต้น ล้างจำนวนในตลาด และบันทึกแล้ว');
 });
 test('medium ore default is migrated once without replacing a custom price',()=>{
  const defaults=boot();

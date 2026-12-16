@@ -42,6 +42,9 @@
         k === 'shadowOre' ? 950 :
         k === 'zelunium' ? 2495 :
         k === 'zeluniumOre' ? 800 : ''])),
+      // How many of each item the market actually has for sale. '' = no limit,
+      // 0 = none on sale right now.
+      limits: Object.fromEntries(materialKeys.map(k => [k, ''])),
       reform: {shadow: 0, zelunium: 0},
       inventory: Object.fromEntries(inventoryKeys.map(k => [k, 0]))};
   }
@@ -53,6 +56,10 @@
     d.quantity = Math.min(10000, Math.max(0, count(raw.quantity ?? 100)));
     d.mode = raw.mode === 'shadow' ? 'shadow' : 'auto';
     for (const k of materialKeys) d.prices[k] = price(raw.prices?.[k] ?? d.prices[k]) === Infinity ? '' : Math.min(1e12, number(raw.prices?.[k] ?? d.prices[k]));
+    for (const k of materialKeys) {
+      const v = raw.limits?.[k];
+      d.limits[k] = v === '' || v == null || !Number.isFinite(Number(v)) || Number(v) < 0 ? '' : Math.min(1e9, Math.floor(Number(v)));
+    }
     for (const k of inventoryKeys) d.inventory[k] = Math.min(1e9, count(raw.inventory?.[k]));
     for (const b of BULK) d.reform[b.demand] = Math.min(1e6, count(raw.reform?.[b.demand]));
     return d;
@@ -63,6 +70,7 @@
     const s = sanitize(input), t = s.type, inv = empty ? {} : s.inventory;
     const stock = k => count(inv[k]);
     const p = k => price(s.prices[k]);
+    const lim = k => s.limits[k] === '' ? Infinity : s.limits[k];
     const steps = {shadow:0, lowOre:0, mediumOre:0, lowUpgrade:0, highUpgrade:0, supremeUpgrade:0, combineShadow:0, combineZelunium:0};
     // Prefix sums are cumulative and nondecreasing, so the cost of the next
     // three stones is one subtraction instead of re-summing a sliced window.
@@ -96,35 +104,55 @@
     const pStone2=shadowOnly?Infinity:p(kStone2);
     const pOreLow=p(kOreLow), pOreMedium=p(kOreMedium);
     const pShadow=p('shadow'), pShadowOre=p('shadowOre');
+    // Market supply caps. A source that has run out costs Infinity for the next
+    // unit, which keeps every stream's marginal cost nondecreasing.
+    const lOreLow=lim(kOreLow), lOreMedium=lim(kOreMedium);
+    const lStone0=lim(kStone0), lStone1=lim(kStone1), lStone2=lim(kStone2), lStone3=lim(kStone3);
+    const lShadow=lim('shadow'), lShadowOre=lim('shadowOre');
     let lowOreN = 0, shadowN = 0, roughN = 0, directN = 0;
+    let marketLowN = 0, marketMediumN = 0, marketHighN = 0;
     const lowChoices = [], lowPrefix = [0];
     let shadowCost=0, shadowSource='';
     function nextShadow() {
       if (shadowN < nShadow) { shadowCost=20000; shadowSource='shadowOwned'; return; }
-      const roughMissing = Math.max(0, 20*(roughN+1)-nShadowOre) - Math.max(0, 20*roughN-nShadowOre);
-      const roughCost = roughMissing === 0 ? 0 : roughMissing * pShadowOre;
-      if (roughCost < pShadow) { shadowCost=20000+roughCost; shadowSource='rough'; }
+      const roughNeed = Math.max(0, 20*(roughN+1)-nShadowOre);
+      const roughMissing = roughNeed - Math.max(0, 20*roughN-nShadowOre);
+      const roughRaw = roughMissing === 0 ? 0 : roughMissing * pShadowOre;
+      const roughCost = roughNeed <= lShadowOre ? roughRaw : Infinity;
+      const directCost = directN < lShadow ? pShadow : Infinity;
+      if (roughCost < directCost) { shadowCost=20000+roughCost; shadowSource='rough'; }
+      else if (directCost < Infinity) { shadowCost=20000+pShadow; shadowSource='direct'; }
+      // Priced, but the market has run out: a shortage, not a missing price.
+      else if (roughRaw < Infinity || pShadow < Infinity) { shadowCost=Infinity; shadowSource='short'; }
       else { shadowCost=20000+pShadow; shadowSource='direct'; }
     }
     // Reform consumes Shadowdecon directly and that demand cannot be skipped, so
     // it claims the cheapest units first. The stone route then prices its own
     // Shadowdecon against whatever is left, which is what makes the two demands
     // add up instead of both spending the same stock.
-    let reformShadowOwned = 0, reformShadowRough = 0, reformShadowDirect = 0;
+    let reformShadowOwned = 0, reformShadowRough = 0, reformShadowDirect = 0, reformShadowShort = 0;
     for (let i=0; i<s.reform.shadow; i++) {
       nextShadow();
+      if (shadowSource === 'short') { reformShadowShort++; continue; }
       shadowN++;
       if (shadowSource === 'shadowOwned') reformShadowOwned++;
       else if (shadowSource === 'rough') { roughN++; reformShadowRough++; }
-      else reformShadowDirect++;
+      else { directN++; reformShadowDirect++; }
     }
     for (let i=0; i<maxLow; i++) {
       if (i < nStone0) { lowChoices.push('owned'); lowPrefix.push(lowPrefix[i]); continue; }
-      const missing = Math.max(0,5*(lowOreN+1)-nOreLow)-Math.max(0,5*lowOreN-nOreLow);
-      const oreCost = shadowOnly ? Infinity : 10000 + (missing === 0 ? 0 : missing*pOreLow);
-      const marketCost = pStone0;
+      const oreNeed = Math.max(0,5*(lowOreN+1)-nOreLow);
+      const missing = oreNeed-Math.max(0,5*lowOreN-nOreLow);
+      const oreRaw = shadowOnly ? Infinity : 10000 + (missing === 0 ? 0 : missing*pOreLow);
+      const oreCost = oreNeed <= lOreLow ? oreRaw : Infinity;
+      const marketCost = marketLowN < lStone0 ? pStone0 : Infinity;
       nextShadow();
-      if (marketCost < oreCost && marketCost < shadowCost) { lowChoices.push('marketLow'); lowPrefix.push(lowPrefix[i]+marketCost); }
+      // Every source is either unpriced or sold out. If at least one of them is
+      // only sold out, this stone cannot be had at all: record the shortage
+      // instead of quietly buying past the market's stock.
+      if (oreCost === Infinity && marketCost === Infinity && shadowCost === Infinity
+        && (oreRaw < Infinity || pStone0 < Infinity || shadowSource === 'short')) { lowChoices.push('short'); lowPrefix.push(Infinity); }
+      else if (marketCost < oreCost && marketCost < shadowCost) { marketLowN++; lowChoices.push('marketLow'); lowPrefix.push(lowPrefix[i]+marketCost); }
       else if (oreCost < shadowCost) { lowOreN++; lowChoices.push('ore'); lowPrefix.push(lowPrefix[i]+oreCost); }
       else { shadowN++; if (shadowSource==='rough') roughN++; if(shadowSource==='direct') directN++; lowChoices.push(shadowSource); lowPrefix.push(lowPrefix[i]+shadowCost); }
     }
@@ -132,11 +160,12 @@
     let buildLowCount=0, buildMediumOres=0;
     for (let i=0; i<maxMedium; i++) {
       if(i<nStone1){mediumChoices.push('ownedMedium');mediumPrefix.push(mediumPrefix[i]);continue;}
-      const missing = Math.max(0,5*(buildMediumOres+1)-nOreMedium)-Math.max(0,5*buildMediumOres-nOreMedium);
-      const oreCost = shadowOnly ? Infinity : 20000+(missing===0 ? 0 : missing*pOreMedium);
-      const marketCost = pStone1;
+      const oreNeed = Math.max(0,5*(buildMediumOres+1)-nOreMedium);
+      const missing = oreNeed-Math.max(0,5*buildMediumOres-nOreMedium);
+      const oreCost = shadowOnly || oreNeed > lOreMedium ? Infinity : 20000+(missing===0 ? 0 : missing*pOreMedium);
+      const marketCost = marketMediumN < lStone1 ? pStone1 : Infinity;
       const upgradeCost = 10000 + window3(lowPrefix, buildLowCount);
-      if (marketCost < oreCost && marketCost < upgradeCost) {mediumChoices.push('marketMedium');mediumPrefix.push(mediumPrefix[i]+marketCost);}
+      if (marketCost < oreCost && marketCost < upgradeCost) {marketMediumN++;mediumChoices.push('marketMedium');mediumPrefix.push(mediumPrefix[i]+marketCost);}
       else if (oreCost < upgradeCost) {buildMediumOres++;mediumChoices.push('mediumOre');mediumPrefix.push(mediumPrefix[i]+oreCost);}
       else {buildLowCount+=3;mediumChoices.push('lowUpgrade');mediumPrefix.push(mediumPrefix[i]+upgradeCost);}
     }
@@ -144,15 +173,15 @@
     let buildMediumCount=0;
     for(let i=0;i<maxHigh;i++){
       if(i<nStone2){highChoices.push('ownedHigh');highPrefix.push(highPrefix[i]);continue;}
-      const marketCost=pStone2;
+      const marketCost=marketHighN<lStone2?pStone2:Infinity;
       const upgradeCost=20000+window3(mediumPrefix, buildMediumCount);
-      if(marketCost<upgradeCost){highChoices.push('marketHigh');highPrefix.push(highPrefix[i]+marketCost);}
+      if(marketCost<upgradeCost){marketHighN++;highChoices.push('marketHigh');highPrefix.push(highPrefix[i]+marketCost);}
       else{buildMediumCount+=3;highChoices.push('highUpgrade');highPrefix.push(highPrefix[i]+upgradeCost);}
     }
     let highCount=s.grade===2?s.quantity:0,ownedSupreme=0,boughtSupreme=0;
     if(s.grade===3)for(let i=0;i<s.quantity;i++){
       if(i<stock(kStone3)){ownedSupreme++;continue;}
-      const marketCost=shadowOnly?Infinity:p(kStone3);
+      const marketCost=shadowOnly||boughtSupreme>=lStone3?Infinity:p(kStone3);
       const upgradeCost=50000+window3(highPrefix, highCount);
       if(marketCost<upgradeCost)boughtSupreme++;
       else{highCount+=3;steps.supremeUpgrade++;}
@@ -170,21 +199,28 @@
       if(c==='ownedMedium')ownedMedium++;else if(c==='marketMedium')boughtMedium++;else if(c==='mediumOre')mediumOres++;else{steps.lowUpgrade++;lowCount+=3;}
     }
     add(used,kStone1,ownedMedium);add(buy,kStone1,boughtMedium);
-    let ownedLow=0, boughtLow=0, oreLow=0, ownedShadow=0, rough=0, direct=0;
+    let ownedLow=0, boughtLow=0, oreLow=0, ownedShadow=0, rough=0, direct=0, shortLow=0;
     for (let i=0;i<lowCount;i++) {
       const c=lowChoices[i];
-      if(c==='owned') ownedLow++; else if(c==='marketLow') boughtLow++; else if(c==='ore') oreLow++; else if(c==='rough') rough++; else if(c==='direct') direct++; else ownedShadow++;
+      if(c==='owned') ownedLow++; else if(c==='marketLow') boughtLow++; else if(c==='ore') oreLow++; else if(c==='rough') rough++; else if(c==='direct') direct++; else if(c==='short') shortLow++; else ownedShadow++;
     }
     add(used,kStone0,ownedLow);
     add(buy,kStone0,boughtLow);
-    let zelOwned=0, zelRough=0, zelDirect=0, zelRoughN=0;
+    let zelOwned=0, zelRough=0, zelDirect=0, zelRoughN=0, zelShort=0;
+    const lZel=lim('zelunium'), lZelOre=lim('zeluniumOre');
     const nZel=stock('zelunium'), nZelOre=stock('zeluniumOre');
     const pZel=p('zelunium'), pZelOre=p('zeluniumOre');
     for (let i=0; i<s.reform.zelunium; i++) {
       if (i < nZel) { zelOwned++; continue; }
-      const missing = Math.max(0,20*(zelRoughN+1)-nZelOre)-Math.max(0,20*zelRoughN-nZelOre);
-      const roughCost = missing === 0 ? 0 : missing*pZelOre;
-      if (roughCost < pZel) { zelRoughN++; zelRough++; } else zelDirect++;
+      const need = Math.max(0,20*(zelRoughN+1)-nZelOre);
+      const missing = need-Math.max(0,20*zelRoughN-nZelOre);
+      const roughRaw = missing === 0 ? 0 : missing*pZelOre;
+      const roughCost = need <= lZelOre ? roughRaw : Infinity;
+      const directCost = zelDirect < lZel ? pZel : Infinity;
+      if (roughCost < directCost) { zelRoughN++; zelRough++; }
+      else if (directCost < Infinity) zelDirect++;
+      else if (roughRaw < Infinity || pZel < Infinity) zelShort++;
+      else zelDirect++;
     }
     steps.lowOre=oreLow; steps.mediumOre=mediumOres; steps.shadow=ownedShadow+rough+direct; steps.combineShadow=rough+reformShadowRough;
     steps.combineZelunium=zelRough;
@@ -206,9 +242,15 @@
     const missingPrices = [];
     for (const [key,n] of Object.entries(buy)) { if(p(key)===Infinity) missingPrices.push(key); else materialCost+=n*p(key); }
     const reformTotal = Number.isFinite(reformCost) ? reformCost : null;
-    return {steps, used, buy, fees, materialCost, total:missingPrices.length ? null : fees+materialCost,
+    // What the market cannot supply at any price the user entered. A plan with
+    // a shortage has no honest total, so the totals go null alongside it.
+    const shortage = {};
+    add(shortage,kStone0,shortLow); add(shortage,'shadow',reformShadowShort); add(shortage,'zelunium',zelShort);
+    const short = Object.keys(shortage).length > 0;
+    return {steps, used, buy, fees, materialCost, total:missingPrices.length||short ? null : fees+materialCost,
+      shortage, short,
       reformCost:reformTotal,
-      stoneTotal:missingPrices.length||reformTotal==null ? null : fees+materialCost-reformTotal,
+      stoneTotal:missingPrices.length||short||reformTotal==null ? null : fees+materialCost-reformTotal,
       reform:{shadow:s.reform.shadow, zelunium:s.reform.zelunium,
         shadowOwned:reformShadowOwned, shadowCombined:reformShadowRough, shadowBought:reformShadowDirect,
         zeluniumOwned:zelOwned, zeluniumCombined:zelRough, zeluniumBought:zelDirect},
@@ -236,10 +278,12 @@
     // Reform materials are identical in every route, so the cards compare the
     // stone cost only; folding a 1.2M Zelunium bill into all three would bury
     // the difference the player is actually choosing between.
-    const marketStone=quantity===0?0:Number.isFinite(unitPrice)?quantity*unitPrice:null;
+    const limit=s.limits[key]===''?Infinity:s.limits[key];
+    const marketShort=Math.max(0,quantity-limit);
+    const marketStone=quantity===0?0:marketShort?null:Number.isFinite(unitPrice)?quantity*unitPrice:null;
     const bare={...s, reform:{shadow:0, zelunium:0}};
     const marketReform=calculate({...bare, quantity:0, reform:s.reform});
-    const market={key,owned,quantity,total:marketStone,
+    const market={key,owned,quantity,short:marketShort,total:marketStone,
       materialCost:marketStone,fees:0,reformCost:marketReform.reformCost};
     const craft=s.mode==='shadow'&&best?best:calculate({...s,mode:'shadow'});
     const plan=best||calculate(s);
