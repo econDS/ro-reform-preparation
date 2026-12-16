@@ -221,9 +221,13 @@ function markPlanRows(plan) {
 }
 function compareBlock(key) {
   const c=R.comparison(state,key), name=fullName(c.key), roughName=fullName(c.ore);
-  const verdict=c.direct==null||c.combined==null?`ใส่ราคาทั้ง ${name} และ ${roughName} เพื่อเทียบสองทางนี้`
-    :c.direct===c.combined?'สองทางราคาเท่ากัน · เลือกตามความสะดวก'
-    :`${c.direct<c.combined?'✓ ซื้อก้อนใหญ่คุ้มกว่า':'✓ ซื้อ Rough มารวมเองคุ้มกว่า'} · ประหยัด ${z(Math.abs(c.direct-c.combined))} / ${unit(c.key)}`;
+  const unavailable = [
+    c.directShort===null ? `ยังไม่ได้ใส่ราคา ${name}` : c.directShort ? `ตลาดไม่มี ${name}` : '',
+    c.roughShort===null ? `ยังไม่ได้ใส่ราคา ${roughName}` : c.roughShort ? `ขาด ${roughName} อีก ${fmt(c.roughShort)} ${unit(c.ore)}` : ''
+  ].filter(Boolean);
+  const verdict=unavailable.length ? unavailable.join(' · ')
+    : c.direct===c.combined ? 'สองทางราคาเท่ากัน · เลือกตามความสะดวก'
+    : `${c.direct<c.combined?'✓ ซื้อก้อนใหญ่คุ้มกว่า':'✓ ซื้อ Rough มารวมเองคุ้มกว่า'} · ประหยัด ${z(Math.abs(c.direct-c.combined))} / ${unit(c.key)}`;
   const ratio=c.direct!=null&&c.combined!=null&&c.direct>0?c.combined/c.direct:null;
   // A wide gap is worth calling out: recipes take these 500-1,500 at a time.
   const loud=ratio!=null&&(ratio>=2||ratio<=0.5);
@@ -231,7 +235,7 @@ function compareBlock(key) {
     +`<div class="comparison-row"><span class="item-label"><span>ซื้อก้อนใหญ่ <small>1 ${unit(c.key)}</small></span></span><strong>${z(c.direct)}</strong></div>`
     +`<div class="comparison-row"><span class="item-label"><span>รวมจาก ${copyName(c.ore,roughName)} <small>20 ${unit(c.ore)} → 1 ${unit(c.key)}</small></span></span><strong>${z(c.combined)}</strong></div>`
     +`<div class="compare-verdict${loud?' compare-verdict-loud':''}">${verdict}${loud?`<br><b>ต่างกัน ${(ratio>1?ratio:1/ratio).toFixed(1)} เท่า</b>`:''}</div>`
-    +`<p class="field-hint">${c.breakEven==null?'ใส่ราคาก้อนใหญ่ก่อน เพื่อหาจุดคุ้มทุน':`ถ้า ${roughName} ถูกกว่า ${z(c.breakEven)} ต่อ${unit(c.ore)} การรวมเองถึงจะคุ้มกว่า`}</p></div>`;
+    +`<p class="field-hint">${c.breakEven==null?'ใส่ราคาก้อนใหญ่ก่อน เพื่อหาจุดคุ้มทุน':`ถ้าซื้อ ${roughName} ครบ 20 ชิ้นในราคาเฉลี่ยต่ำกว่า ${z(c.breakEven)} ต่อ${unit(c.ore)} การรวมเองจะคุ้มกว่า`}</p></div>`;
 }
 function renderCompare() {
   $('compare-blocks').innerHTML=R.BULK.map(b=>compareBlock(b.key)).join('');
@@ -361,7 +365,9 @@ function renderResults() {
     if(earlier)parts.push(`จากขั้นก่อนหน้า ${fmt(earlier)}`);
     return parts.length>1?`<span class="recipe-sources">${parts.join(' · ')}</span>`:'';
   };
-  $('recipe-steps').innerHTML=configs.filter(([key])=>plan.steps[key]>0).map(([key,title,a,source,b,target,fee,npc])=>{
+  $('recipe-steps').innerHTML=plan.short
+    ? `<div class="shortage-note" role="status"><b>⚠ ยังแลกตามแผนนี้ไม่ได้</b>ขาด ${shortText} · อย่าเพิ่งซื้อหรือแลกตามแผนนี้ ปรับจำนวนที่ตลาดมี เลือกทางอื่น หรือลดเป้าหมายก่อน</div>`
+    : configs.filter(([key])=>plan.steps[key]>0).map(([key,title,a,source,b,target,fee,npc])=>{
     const n=plan.steps[key], input=a*n;
     const feeCell=fee?`<div class="recipe-fee">${z(n*fee)}<small>${fmt(n)} ชุด × ${z(fee)}</small></div>`:`<div class="recipe-fee recipe-fee-free">ไม่มีค่าแลก</div>`;
     // The number the player types into the NPC window is the quantity of
