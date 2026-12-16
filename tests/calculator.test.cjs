@@ -300,3 +300,15 @@ test('a plan the market cannot fill reports the shortage instead of a total', ()
   assert.deepEqual(plan.buy, {accessoryOreLow:50, accessoryStone0:20});
   assert.deepEqual(plan.missingPrices, []);
 });
+
+test('several price lots are bought cheapest first and listed per price', () => {
+  const plan = R.calculate({type:'accessory', grade:0, quantity:100,
+    prices:{accessoryOreLow:6490, accessoryStone0:45555, shadow:'', shadowOre:''},
+    limits:{accessoryOreLow:100},
+    tiers:{accessoryOreLow:[{price:6200, qty:300}, {price:'', qty:50}, {price:9000, qty:''}]}});
+  // 9,000 z ore makes a stone cost 55,000 z, so the rest is bought as stones.
+  assert.deepEqual(plan.buy, {accessoryOreLow:400, accessoryStone0:20});
+  assert.deepEqual(plan.purchase.accessoryOreLow, {cost:300*6200+100*6490, parts:[{price:6200,n:300},{price:6490,n:100}], soldOut:false});
+  assert.equal(plan.total, 300*6200 + 100*6490 + 80*10000 + 20*45555);
+  assert.equal(R.sanitize({tiers:{shadow:[{price:'x',qty:-1},{price:5,qty:2.9}]}}).tiers.shadow[1].qty, 2);
+});

@@ -38,7 +38,7 @@
     },
     "styles.css": {
       "beforeSha256": "a3c390e50b8d79f2ba4fdfec2eba937a4ded1102151d176a87f3434861aded20",
-      "reviewedSha256": "0982d2d9fcaa7a1c8dd4aef5671304c22ef5d3116ba388dabb603f87b3ebe1dd",
+      "reviewedSha256": "2d84944dd47b295ecdb3815a4261aba4cd2f52f07557d9e60622cd30e74d1398",
       "changes": [
         [
           "  background-image:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px);\r\n  background-size:44px 44px;mask-image:linear-gradient(180deg,#000,transparent 85%);-webkit-mask-image:linear-gradient(180deg,#000,transparent 85%)}\r\n.hero-inner{position:relative;padding:48px 44px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}\r\n.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:#bfe38c;background:#ffffff0d;border:1px solid #ffffff1a;padding:6px 12px;border-radius:999px}\r\n.eyebrow-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px #c6ef7a33}\r\n",
@@ -127,6 +127,22 @@
         [
           "  .price-table-head,.price-row{grid-template-columns:minmax(0,1fr) 120px;gap:10px;padding-left:8px;padding-right:8px}",
           "  .price-table-head,.price-row{--limit-w:78px;--price-gap:8px;grid-template-columns:minmax(0,1fr) 104px var(--limit-w);padding-left:8px;padding-right:8px}"
+        ],
+        [
+          ".price-table-head,.price-row{--limit-w:104px;--price-gap:16px;display:grid;grid-template-columns:minmax(0,1fr) 150px var(--limit-w);gap:var(--price-gap);align-items:center}",
+          ".price-table-head,.price-row{--limit-w:104px;--price-gap:16px;--tier-w:28px;display:grid;grid-template-columns:minmax(0,1fr) 150px var(--limit-w) var(--tier-w);gap:var(--price-gap);align-items:center}"
+        ],
+        [
+          ".price-plan-tag{position:absolute;right:calc(14px + var(--limit-w) + var(--price-gap));",
+          ".price-plan-tag{position:absolute;right:calc(14px + var(--limit-w) + var(--tier-w) + 2*var(--price-gap));"
+        ],
+        [
+          ".price-row-off::after{content:'ไม่ซื้อ';position:absolute;right:calc(14px + var(--limit-w) + var(--price-gap));",
+          ".tier-button{width:var(--tier-w);height:var(--tier-w);padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:var(--paper-2);color:var(--muted);font-size:15px;line-height:1;cursor:pointer;transition:background .15s,color .15s,border-color .15s}\r\n.tier-button:hover{background:var(--soft);color:var(--ink);border-color:var(--line-strong)}\r\n.tier-button:disabled{opacity:.35;cursor:default}\r\n.price-tier-row{min-height:0;padding-top:6px;padding-bottom:6px;background:var(--paper-2)}\r\n.tier-label{gap:8px;padding-left:34px;font-size:13px;color:var(--muted)}\r\n.tier-plan-tag{font-size:10.5px;font-weight:700;line-height:1.5;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 8px;white-space:nowrap}\r\n.tier-plan-tag[hidden]{display:none}\r\n.lot-part{display:block;white-space:nowrap}\r\n.price-row-off::after{content:'ไม่ซื้อ';position:absolute;right:calc(14px + var(--limit-w) + var(--tier-w) + 2*var(--price-gap));"
+        ],
+        [
+          "  .price-table-head,.price-row{--limit-w:78px;--price-gap:8px;grid-template-columns:minmax(0,1fr) 104px var(--limit-w);padding-left:8px;padding-right:8px}",
+          "  .price-table-head,.price-row{--limit-w:72px;--price-gap:6px;--tier-w:28px;grid-template-columns:minmax(0,1fr) 96px var(--limit-w) var(--tier-w);padding-left:8px;padding-right:8px}\r\n  .tier-label{padding-left:8px}\r\n  /* Three controls no longer fit beside the name on a phone: name on its own line. */\r\n  .price-table-head,.price-row{grid-template-columns:minmax(0,1fr) var(--limit-w) var(--tier-w)}\r\n  .price-row .item-label,.price-table-head span:first-child{grid-column:1/-1}"
         ]
       ]
     }

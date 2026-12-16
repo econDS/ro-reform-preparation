@@ -44,8 +44,8 @@
   ],
   "initialDisplayedTotal": "114,473,000",
   "preservedSourceSha256": {
-    "app.js": "bf27d35233a029b082906c2bef519221809ed36976c74737fbe234c34ef98705",
-    "calculator.js": "69e1e8714432c1f935bdb2633fc85ac3f6c3becfcb547e4a32125d265448bc0c",
+    "app.js": "cb21c9784838e27cae826282a2e095236734b34910636f789161ae2527cc4e21",
+    "calculator.js": "c158a854c7b4278317c3de2e26eeb3755f0b92544a6843767120e905f20da43d",
     "styles.css": "a3c390e50b8d79f2ba4fdfec2eba937a4ded1102151d176a87f3434861aded20"
   },
   "cases": [
@@ -104,6 +104,30 @@
           "accessoryStone2": "",
           "accessoryStone3": ""
         },
+        "tiers": {
+          "shadowOre": [],
+          "shadow": [],
+          "zeluniumOre": [],
+          "zelunium": [],
+          "weaponOreLow": [],
+          "weaponOreMedium": [],
+          "armorOreLow": [],
+          "armorOreMedium": [],
+          "accessoryOreLow": [],
+          "accessoryOreMedium": [],
+          "weaponStone0": [],
+          "weaponStone1": [],
+          "weaponStone2": [],
+          "weaponStone3": [],
+          "armorStone0": [],
+          "armorStone1": [],
+          "armorStone2": [],
+          "armorStone3": [],
+          "accessoryStone0": [],
+          "accessoryStone1": [],
+          "accessoryStone2": [],
+          "accessoryStone3": []
+        },
         "reform": {
           "shadow": 0,
           "zelunium": 0
@@ -153,6 +177,18 @@
         "total": 114473000,
         "shortage": {},
         "short": false,
+        "purchase": {
+          "accessoryStone0": {
+            "cost": 94473000,
+            "parts": [
+              {
+                "price": 34990,
+                "n": 2700
+              }
+            ],
+            "soldOut": false
+          }
+        },
         "reformCost": 0,
         "stoneTotal": 114473000,
         "reform": {
@@ -251,6 +287,30 @@
           "accessoryStone2": "",
           "accessoryStone3": ""
         },
+        "tiers": {
+          "shadowOre": [],
+          "shadow": [],
+          "zeluniumOre": [],
+          "zelunium": [],
+          "weaponOreLow": [],
+          "weaponOreMedium": [],
+          "armorOreLow": [],
+          "armorOreMedium": [],
+          "accessoryOreLow": [],
+          "accessoryOreMedium": [],
+          "weaponStone0": [],
+          "weaponStone1": [],
+          "weaponStone2": [],
+          "weaponStone3": [],
+          "armorStone0": [],
+          "armorStone1": [],
+          "armorStone2": [],
+          "armorStone3": [],
+          "accessoryStone0": [],
+          "accessoryStone1": [],
+          "accessoryStone2": [],
+          "accessoryStone3": []
+        },
         "reform": {
           "shadow": 0,
           "zelunium": 0
@@ -305,6 +365,28 @@
         "total": 777500,
         "shortage": {},
         "short": false,
+        "purchase": {
+          "weaponStone1": {
+            "cost": 550000,
+            "parts": [
+              {
+                "price": 110000,
+                "n": 5
+              }
+            ],
+            "soldOut": false
+          },
+          "weaponStone0": {
+            "cost": 67500,
+            "parts": [
+              {
+                "price": 33750,
+                "n": 2
+              }
+            ],
+            "soldOut": false
+          }
+        },
         "reformCost": 0,
         "stoneTotal": 777500,
         "reform": {
@@ -403,6 +485,30 @@
           "accessoryStone2": "",
           "accessoryStone3": ""
         },
+        "tiers": {
+          "shadowOre": [],
+          "shadow": [],
+          "zeluniumOre": [],
+          "zelunium": [],
+          "weaponOreLow": [],
+          "weaponOreMedium": [],
+          "armorOreLow": [],
+          "armorOreMedium": [],
+          "accessoryOreLow": [],
+          "accessoryOreMedium": [],
+          "weaponStone0": [],
+          "weaponStone1": [],
+          "weaponStone2": [],
+          "weaponStone3": [],
+          "armorStone0": [],
+          "armorStone1": [],
+          "armorStone2": [],
+          "armorStone3": [],
+          "accessoryStone0": [],
+          "accessoryStone1": [],
+          "accessoryStone2": [],
+          "accessoryStone3": []
+        },
         "reform": {
           "shadow": 6,
           "zelunium": 4
@@ -459,6 +565,38 @@
         "total": 1783740,
         "shortage": {},
         "short": false,
+        "purchase": {
+          "zelunium": {
+            "cost": 4990,
+            "parts": [
+              {
+                "price": 2495,
+                "n": 2
+              }
+            ],
+            "soldOut": false
+          },
+          "shadowOre": {
+            "cost": 4750,
+            "parts": [
+              {
+                "price": 950,
+                "n": 5
+              }
+            ],
+            "soldOut": false
+          },
+          "shadow": {
+            "cost": 684000,
+            "parts": [
+              {
+                "price": 19000,
+                "n": 36
+              }
+            ],
+            "soldOut": false
+          }
+        },
         "reformCost": 4990,
         "stoneTotal": 1778750,
         "reform": {
