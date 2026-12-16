@@ -332,9 +332,13 @@ function renderResults() {
   $('stock-plan').innerHTML=ownedRows.length?`<div class="stock-plan-heading">✓ แผนนี้ใช้ของที่มีอยู่แล้ว <a href="#recipe">ดูขั้นตอนแลก ↓</a></div>${ownedRows.map(([k,n])=>`<div class="stock-plan-row"><span class="item-label">${icon(k)}${copyName(k)}</span><strong>${fmt(n)} ${unit(k)}</strong></div>`).join('')}`:'';
   $('stock-plan').hidden=!ownedRows.length;
   const rows=Object.entries(plan.buy).filter(([,v])=>v>0);
-  $('shopping-count').textContent=`${rows.length} รายการ`;
   const shortNote=plan.short?`<div class="shortage-note"><b>⚠ ตลาดมีไม่พอ</b>ซื้อครบตามรายการด้านล่างแล้วยังขาด ${shortText} · ทุกทางที่ใส่ราคาไว้ถูกซื้อจนหมดจำนวนที่ตลาดมีแล้ว</div>`:'';
-  $('shopping-list').innerHTML=shortNote+(rows.length?rows.map(([k,n])=>`<div class="shopping-row"><span class="item-glyph" aria-hidden="true">${icon(k)}</span><div class="shopping-item"><b>${copyName(k)}</b><small>${lotText(plan,k)}</small></div><div class="shopping-amount"><strong>${fmt(n)} ${unit(k)}</strong><small>${plan.purchase[k]?z(plan.purchase[k].cost):'ยังไม่รวมในยอด'}</small></div></div>`).join(''):plan.short?'':'<div class="empty-message">✓ ของที่มีพอแล้ว ไม่ต้องซื้ออะไรเพิ่ม'+(plan.fees?' · เตรียมแค่เงินค่าแลก NPC':'')+'</div>');
+  // Checklist: a tick is remembered with the quantity it was made for, so it
+  // clears itself when the plan later asks for a different amount.
+  const doneCount=rows.filter(([k,n])=>bought[k]===n).length;
+  $('shopping-count').textContent=doneCount?`ซื้อแล้ว ${doneCount}/${rows.length}`:`${rows.length} รายการ`;
+  const progress=`<div class="shopping-progress"${doneCount?'':' hidden'}><span style="width:${rows.length?Math.round(doneCount/rows.length*100):0}%"></span></div>`;
+  $('shopping-list').innerHTML=shortNote+progress+(rows.length?rows.map(([k,n])=>`<label class="shopping-row${bought[k]===n?' shopping-done':''}"><input type="checkbox" class="shopping-check" data-bought="${k}" data-qty="${n}"${bought[k]===n?' checked':''} aria-label="ซื้อ ${fullName(k)} ${fmt(n)} ${unit(k)} แล้ว"><span class="item-glyph" aria-hidden="true">${icon(k)}</span><div class="shopping-item"><b>${copyName(k)}</b><small>${lotText(plan,k)}</small></div><div class="shopping-amount"><strong>${fmt(n)} ${unit(k)}</strong><small>${plan.purchase[k]?z(plan.purchase[k].cost):'ยังไม่รวมในยอด'}</small></div></label>`).join(''):plan.short?'':'<div class="empty-message">✓ ของที่มีพอแล้ว ไม่ต้องซื้ออะไรเพิ่ม'+(plan.fees?' · เตรียมแค่เงินค่าแลก NPC':'')+'</div>');
   const configs=[
     ['combineShadow','รวม Rough Shadowdecon → Shadowdecon',20,'Rough Shadowdecon',1,'Shadowdecon',0,'combine'],
     ['combineZelunium','รวม Rough Zelunium → Zelunium',20,'Rough Zelunium',1,'Zelunium',0,'combine'],
@@ -368,6 +372,17 @@ function renderResults() {
   const defaultPrices=DEFAULTS.prices;
   const staleRows=rows.filter(([k])=>state.prices[k]!==''&&state.prices[k]===defaultPrices[k]);
   $('price-warning').hidden=!staleRows.length;
+  // Until the prices the plan actually spends on have been checked, the total
+  // is only an estimate from built-in defaults: say so on the number itself.
+  $('estimate-flag').hidden=!staleRows.length;
+  $('estimate-flag').textContent=`ประมาณการ · ยังไม่ได้เช็กราคา ${staleRows.length} รายการ`;
+  $('results').classList?.toggle('total-estimate',staleRows.length>0);
+  // The folded Reform-materials line reports what is in it, and the total
+  // admits when nothing has been entered there.
+  const reformParts=R.BULK.filter(b=>state.reform[b.demand]>0).map(b=>`${fullName(b.key)} ${fmt(state.reform[b.demand])}`);
+  $('reform-summary').textContent=reformParts.length?reformParts.join(' · '):'ยังไม่ได้ใส่ · กดเพื่อเพิ่ม';
+  $('reform-fold').classList?.toggle('reform-filled',reformParts.length>0);
+  $('reform-missing').hidden=reformParts.length>0||!state.quantity;
   if(staleRows.length)$('price-warning').textContent=`⚠ ยังใช้ราคาเริ่มต้นอยู่ ${staleRows.length} รายการ · เช็กราคาตลาดจริงก่อน ↓`;
   const stockRows=Object.keys(state.inventory).filter(k=>state.inventory[k]>0 && (k.startsWith(state.type)||k.startsWith('shadow')||k.startsWith('zelunium')));
   $('inventory-summary').innerHTML=stockRows.length?'<div class="stock-row"><span>วัตถุดิบ</span><span>ใช้</span><span>คงเหลือ</span></div>'+stockRows.map(k=>`<div class="stock-row"><span>${copyName(k)}</span><span>${fmt(plan.used[k]||0)}</span><span>${fmt(plan.remaining[k]||0)}</span></div>`).join(''):'<p class="field-hint">ยังไม่ได้ใส่ของที่มี</p>';
@@ -410,6 +425,18 @@ document.addEventListener('click',async e=>{
   }
   const button=e.target.closest('[data-type]');
   if(button){state.type=button.dataset.type;syncControls();drawInventory();drawPrices();save();renderResults();}
+});
+// Shopping checklist ticks live outside the calculator state: they are notes
+// about what the player has done in game, not an input to the plan.
+const BOUGHT_KEY=STORAGE_KEY+'.bought';
+let bought={};
+try{const raw=JSON.parse(localStorage.getItem(BOUGHT_KEY)||'{}');if(raw&&typeof raw==='object')bought=raw;}catch{}
+document.addEventListener('change',e=>{
+  const box=e.target.closest?.('[data-bought]');
+  if(!box)return;
+  if(box.checked)bought[box.dataset.bought]=Number(box.dataset.qty);else delete bought[box.dataset.bought];
+  try{localStorage.setItem(BOUGHT_KEY,JSON.stringify(bought));}catch{}
+  renderResults();
 });
 let pending;
 document.addEventListener('input',e=>{
@@ -507,6 +534,7 @@ $('quickstart-toggle').addEventListener('click',()=>{
   try{localStorage.setItem(STORAGE_KEY+'.quickstart-hidden',quickstartHidden?'1':'0');}catch{}
 });
 setQuickstart(quickstartHidden);
+if(R.BULK.some(b=>state.reform[b.demand]>0)||state.mode==='shadow')$('reform-fold').open=true;
 $('example-banner').hidden=!showingExample;
 syncControls();drawInventory();drawPrices();renderResults();
 if(!storageAvailable)$('save-status').textContent='บันทึกไม่ได้ · ข้อมูลอาจหายเมื่อปิดหรือโหลดหน้าใหม่';

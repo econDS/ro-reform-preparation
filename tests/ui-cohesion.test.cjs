@@ -33,15 +33,22 @@ test('live light/dark palette, navigation integration and scripts are unchanged'
 
 test('live control contracts, IDs, destinations, advisories and first-run path remain intact', () => {
   const ids = text => [...text.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]).sort();
-  assert.deepEqual(ids(html), ids(beforeHtml));
+  // The input-first reorder adds exactly these anchors and hooks; every
+  // pre-existing id must still be there.
+  const addedIds = ['estimate-flag', 'reform-fold', 'reform-missing', 'reform-summary', 'shopping'];
+  assert.deepEqual(ids(html), [...ids(beforeHtml), ...addedIds].sort());
   assert.equal(new Set(ids(html)).size, ids(html).length);
   const urls = text => [...new Set([...text.matchAll(/\bhref="([^"]+)"/g)].map(match => match[1]))].sort();
-  assert.deepEqual(urls(html), urls(beforeHtml));
+  assert.deepEqual(urls(html), [...urls(beforeHtml), '#reform-fold', '#shopping'].sort());
   assert.deepEqual(matches(html, /<(?:input|select)\b[^>]*>/g), matches(beforeHtml, /<(?:input|select)\b[^>]*>/g));
   for (const text of ['ไม่ใช่ราคาสด', 'ไม่บังคับ', '/navi', 'เว็บไม่ดึงราคาสด']) assert.ok(html.includes(text), text);
   assert.match(html, /class="first-run-start" href="#main"/);
   assert.match(html, /class="first-run-result" href="#results"/);
-  assert.ok(html.indexOf('id="results"') < html.indexOf('id="materials"'));
+  // Prices are an input: the total is only meaningful once they are checked,
+  // so the price table (03) now comes before the result card.
+  assert.ok(html.indexOf('id="materials"') < html.indexOf('id="results"'));
+  assert.ok(html.indexOf('id="results"') < html.indexOf('id="shopping"'));
+  assert.ok(html.indexOf('id="shopping"') < html.indexOf('id="recipe"'));
   assert.equal(matches(html, /<style>/g).length, 1, 'only the immutable navigation inline stylesheet remains');
 });
 
