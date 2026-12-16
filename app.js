@@ -177,9 +177,17 @@ function priceGroups() {
   ];
 }
 function priceRow(k) {
-  return `<div class="price-row" data-price-row="${k}"><div class="item-label">${icon(k)}<span>${copyName(k)}</span><span class="price-plan-tag" hidden></span></div><input id="price-${k}" type="text" inputmode="numeric" autocomplete="off" placeholder="ไม่ซื้อ" aria-label="ราคาต่อ${unit(k)} ${fullName(k)}" data-price="${k}" value="${state.prices[k]}"><input id="limit-${k}" class="limit-input" type="text" inputmode="numeric" autocomplete="off" placeholder="ไม่จำกัด" title="จำนวนที่ตลาดมีขายตอนนี้ · เว้นว่างถ้าไม่จำกัด" aria-label="จำนวน ${fullName(k)} ที่ตลาดมีขาย" data-limit="${k}" value="${state.limits[k]===''?'':fmt(state.limits[k])}"></div>`;
+  return `<div class="price-row" data-price-row="${k}"><div class="item-label">${icon(k)}<span>${copyName(k)}</span><span class="price-plan-tag" hidden></span></div><input id="price-${k}" type="text" inputmode="numeric" autocomplete="off" placeholder="ไม่ซื้อ" aria-label="ราคาต่อ${unit(k)} ${fullName(k)}" data-price="${k}" value="${state.prices[k]}"><input id="limit-${k}" class="limit-input" type="text" inputmode="numeric" autocomplete="off" placeholder="ไม่จำกัด" title="จำนวนที่ตลาดมีขายตอนนี้ · เว้นว่างถ้าไม่จำกัด" aria-label="จำนวน ${fullName(k)} ที่ตลาดมีขาย" data-limit="${k}" value="${state.limits[k]===''?'':fmt(state.limits[k])}"><button type="button" class="tier-button" data-tier-add="${k}" title="เพิ่มอีกราคา · ใช้เมื่อหลายร้านขายคนละราคา" aria-label="เพิ่มอีกราคาของ ${fullName(k)}"${state.tiers[k].length>=R.MAX_TIERS?' disabled':''}>＋</button></div>${state.tiers[k].map((t,i)=>tierRow(k,t,i)).join('')}`;
+}
+// Advanced, opt-in: one extra row per shop that sells the same item at another
+// price. The simple view is untouched until the user presses ＋ on a row.
+function tierRow(k,t,i) {
+  const id=`${k}:${i}`, v=n=>n===''?'':fmt(n);
+  return `<div class="price-row price-tier-row" data-tier-row="${id}"><div class="item-label tier-label"><span aria-hidden="true">↳</span><span>ราคาที่ ${i+2}</span><span class="tier-plan-tag" hidden></span></div><input type="text" inputmode="numeric" autocomplete="off" placeholder="ราคา" aria-label="ราคาที่ ${i+2} ต่อ${unit(k)} ${fullName(k)}" data-tier-price="${id}" value="${v(t.price)}"><input class="limit-input" type="text" inputmode="numeric" autocomplete="off" placeholder="ไม่จำกัด" aria-label="จำนวน ${fullName(k)} ที่ขายในราคาที่ ${i+2}" data-tier-qty="${id}" value="${v(t.qty)}"><button type="button" class="tier-button" data-tier-remove="${id}" title="ลบราคานี้" aria-label="ลบราคาที่ ${i+2} ของ ${fullName(k)}">×</button></div>`;
 }
 function drawPrices() {
+  // Adding or removing a tier redraws the table; keep the folded group open.
+  const wasOpen=document.querySelector?.('.price-group-folded')?.open;
   $('price-fields').innerHTML=priceGroups().map(g=>{
     const head=`<span class="price-group-label">${g.label}</span><small>${g.note}</small>`;
     const rows=g.keys.map(priceRow).join('');
@@ -188,6 +196,7 @@ function drawPrices() {
       : `<section class="price-group"><div class="price-group-head">${head}</div>${rows}</section>`;
   }).join('');
   document.querySelectorAll('[data-price]').forEach(el=>{el.value=state.prices[el.dataset.price]===''?'':fmt(state.prices[el.dataset.price]);markNoBuy(el);});
+  if(wasOpen)document.querySelector('.price-group-folded').open=true;
 }
 // Flag the rows the current plan actually spends money on, so it is obvious
 // which prices are worth double-checking before trusting the total.
@@ -199,8 +208,15 @@ function markPlanRows(plan) {
     if(!tag)continue;
     tag.hidden=!n;
     // Say when the plan has bought the market dry, so a stale limit is visible.
-    const limit=state.limits[row.dataset.priceRow];
-    if(n)tag.textContent=`แผนนี้ซื้อ ${fmt(n)}${limit!==''&&n>=limit?' · หมดตลาด':''}`;
+    if(n)tag.textContent=`แผนนี้ซื้อ ${fmt(n)}${plan.purchase[row.dataset.priceRow]?.soldOut?' · หมดตลาด':''}`;
+  }
+  // With several prices, show how many the plan takes at each one.
+  for(const row of document.querySelectorAll('[data-tier-row]')) {
+    const [k,i]=row.dataset.tierRow.split(':'), tier=state.tiers[k]?.[Number(i)], tag=row.querySelector('.tier-plan-tag');
+    const n=(plan.purchase[k]?.parts||[]).filter(p=>tier&&p.price===tier.price).reduce((sum,p)=>sum+p.n,0);
+    const multi=(plan.purchase[k]?.parts.length||0)>1;
+    tag.hidden=!(n&&multi);
+    if(n&&multi)tag.textContent=`ซื้อ ${fmt(n)}`;
   }
 }
 function compareBlock(key) {
@@ -252,6 +268,13 @@ function cueTotalChange(totalEl, card, total) {
   void totalEl.offsetWidth;
   if(total!=null&&prev!=null)totalEl.classList.add(total>prev?'roll-up':'roll-down');
   card.classList.add('flash');
+}
+// One price reads as before; several prices list how many to take at each.
+function lotText(plan,k) {
+  const parts=plan.purchase[k]?.parts;
+  if(!parts)return 'ยังไม่ได้ใส่ราคา';
+  if(parts.length===1)return `${z(parts[0].price)} / ${unit(k)}`;
+  return parts.map(p=>`<span class="lot-part">${fmt(p.n)} × ${z(p.price)}</span>`).join('');
 }
 function renderResults() {
   const plan=R.calculate(state);
@@ -311,7 +334,7 @@ function renderResults() {
   const rows=Object.entries(plan.buy).filter(([,v])=>v>0);
   $('shopping-count').textContent=`${rows.length} รายการ`;
   const shortNote=plan.short?`<div class="shortage-note"><b>⚠ ตลาดมีไม่พอ</b>ซื้อครบตามรายการด้านล่างแล้วยังขาด ${shortText} · ทุกทางที่ใส่ราคาไว้ถูกซื้อจนหมดจำนวนที่ตลาดมีแล้ว</div>`:'';
-  $('shopping-list').innerHTML=shortNote+(rows.length?rows.map(([k,n])=>`<div class="shopping-row"><span class="item-glyph" aria-hidden="true">${icon(k)}</span><div class="shopping-item"><b>${copyName(k)}</b><small>${state.prices[k]===''?'ยังไม่ได้ใส่ราคา':`${z(state.prices[k])} / ${unit(k)}`}</small></div><div class="shopping-amount"><strong>${fmt(n)} ${unit(k)}</strong><small>${state.prices[k]===''?'ยังไม่รวมในยอด':z(n*state.prices[k])}</small></div></div>`).join(''):plan.short?'':'<div class="empty-message">✓ ของที่มีพอแล้ว ไม่ต้องซื้ออะไรเพิ่ม'+(plan.fees?' · เตรียมแค่เงินค่าแลก NPC':'')+'</div>');
+  $('shopping-list').innerHTML=shortNote+(rows.length?rows.map(([k,n])=>`<div class="shopping-row"><span class="item-glyph" aria-hidden="true">${icon(k)}</span><div class="shopping-item"><b>${copyName(k)}</b><small>${lotText(plan,k)}</small></div><div class="shopping-amount"><strong>${fmt(n)} ${unit(k)}</strong><small>${plan.purchase[k]?z(plan.purchase[k].cost):'ยังไม่รวมในยอด'}</small></div></div>`).join(''):plan.short?'':'<div class="empty-message">✓ ของที่มีพอแล้ว ไม่ต้องซื้ออะไรเพิ่ม'+(plan.fees?' · เตรียมแค่เงินค่าแลก NPC':'')+'</div>');
   const configs=[
     ['combineShadow','รวม Rough Shadowdecon → Shadowdecon',20,'Rough Shadowdecon',1,'Shadowdecon',0,'combine'],
     ['combineZelunium','รวม Rough Zelunium → Zelunium',20,'Rough Zelunium',1,'Zelunium',0,'combine'],
@@ -370,6 +393,21 @@ document.addEventListener('click',async e=>{
   if(copyButton){e.preventDefault();await copyItemName(copyButton.dataset.copyItem);return;}
   const copyTextButton=e.target.closest('[data-copy-text]');
   if(copyTextButton){e.preventDefault();await copyPlainText(copyTextButton.dataset.copyText);return;}
+  const add=e.target.closest('[data-tier-add]'), remove=e.target.closest('[data-tier-remove]');
+  if(add||remove){
+    if(add){
+      const k=add.dataset.tierAdd;
+      if(state.tiers[k].length>=R.MAX_TIERS)return;
+      state.tiers[k].push({price:'',qty:''});
+      drawPrices();save();renderResults();
+      document.querySelector(`[data-tier-price="${k}:${state.tiers[k].length-1}"]`)?.focus();
+    } else {
+      const [k,i]=remove.dataset.tierRemove.split(':');
+      state.tiers[k].splice(Number(i),1);
+      drawPrices();save();renderResults();
+    }
+    return;
+  }
   const button=e.target.closest('[data-type]');
   if(button){state.type=button.dataset.type;syncControls();drawInventory();drawPrices();save();renderResults();}
 });
@@ -395,6 +433,18 @@ document.addEventListener('input',e=>{
     el.classList.toggle('input-invalid',!valid);el.setAttribute('aria-invalid',String(!valid));
     if(!valid){$('save-status').textContent='ใส่จำนวนเป็นตัวเลขเต็ม ไม่เกิน 1,000,000,000';return;}
     state.limits[el.dataset.limit]=raw===''?'':Number(raw);
+    setPriceValue(el,raw);
+    save();clearTimeout(pending);pending=setTimeout(renderResults,90);return;
+  }
+  if(el.dataset.tierPrice||el.dataset.tierQty){
+    const isPrice=Boolean(el.dataset.tierPrice);
+    const [k,i]=(el.dataset.tierPrice||el.dataset.tierQty).split(':'), tier=state.tiers[k]?.[Number(i)];
+    if(!tier)return;
+    const raw=String(el.value).replaceAll(',','').trim(), numeric=Number(raw);
+    const valid=raw===''||(isPrice?/^\d+(?:\.\d*)?$/.test(raw)&&numeric<=1000000000000:/^\d+$/.test(raw)&&numeric<=1000000000);
+    el.classList.toggle('input-invalid',!valid);el.setAttribute('aria-invalid',String(!valid));
+    if(!valid){$('save-status').textContent=isPrice?'ใส่ราคาเป็นตัวเลข ไม่เกิน 1,000,000,000,000':'ใส่จำนวนเป็นตัวเลขเต็ม ไม่เกิน 1,000,000,000';return;}
+    if(isPrice)tier.price=numeric>0?numeric:'';else tier.qty=raw===''?'':numeric;
     setPriceValue(el,raw);
     save();clearTimeout(pending);pending=setTimeout(renderResults,90);return;
   }
@@ -424,7 +474,7 @@ $('undo-inventory').addEventListener('click',()=>{
   drawInventory();save();renderResults();
   $('save-status').textContent='✓ คืนจำนวนให้แล้ว';
 });
-$('reset-prices').addEventListener('click',()=>{state.prices={...R.defaults().prices};state.limits={...R.defaults().limits};drawPrices();save();$('save-status').textContent='✓ คืนราคาเริ่มต้น ล้างจำนวนในตลาด และบันทึกแล้ว';renderResults();});
+$('reset-prices').addEventListener('click',()=>{state.prices={...R.defaults().prices};state.limits={...R.defaults().limits};state.tiers=R.defaults().tiers;drawPrices();save();$('save-status').textContent='✓ คืนราคาเริ่มต้น ล้างจำนวนในตลาด และบันทึกแล้ว';renderResults();});
 document.querySelectorAll('.nav-item').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n===a));}));
 // Only reveal the sticky summary once the real total card has scrolled away.
 // A rAF-throttled scroll listener is used instead of IntersectionObserver so the

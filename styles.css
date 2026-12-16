@@ -300,7 +300,7 @@ summary::-webkit-details-marker{display:none}
 .price-advisory{margin:0 0 18px;padding:2px 0 2px 12px;border-left:3px solid color-mix(in srgb,var(--gold) 75%,transparent);font-size:13px;line-height:1.7;color:var(--warn-ink)}
 .prices-panel>.section-heading{margin-bottom:12px}
 .prices-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
-.price-table-head,.price-row{--limit-w:104px;--price-gap:16px;display:grid;grid-template-columns:minmax(0,1fr) 150px var(--limit-w);gap:var(--price-gap);align-items:center}
+.price-table-head,.price-row{--limit-w:104px;--price-gap:16px;--tier-w:28px;display:grid;grid-template-columns:minmax(0,1fr) 150px var(--limit-w) var(--tier-w);gap:var(--price-gap);align-items:center}
 .price-table-head{font-size:12px;font-weight:600;color:var(--muted);background:var(--paper-2);border:1px solid var(--line);padding:10px 14px;border-radius:var(--radius-sm)}
 .price-table-head span+span{text-align:right}
 .price-group+.price-group{margin-top:18px}
@@ -316,13 +316,21 @@ summary::-webkit-details-marker{display:none}
 .price-row input{text-align:right;height:40px;padding:6px 12px;font-size:14px}
 .price-row-planned{background:color-mix(in srgb,var(--soft) 70%,transparent)}
 .price-row-planned:hover{background:var(--soft)}
-.price-plan-tag{position:absolute;right:calc(14px + var(--limit-w) + var(--price-gap));bottom:2px;font-size:10.5px;font-weight:700;line-height:1.5;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 8px;white-space:nowrap;pointer-events:none}
+.price-plan-tag{position:absolute;right:calc(14px + var(--limit-w) + var(--tier-w) + 2*var(--price-gap));bottom:2px;font-size:10.5px;font-weight:700;line-height:1.5;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 8px;white-space:nowrap;pointer-events:none}
 .price-plan-tag[hidden]{display:none}
 .price-off{background:var(--paper-2);color:var(--faint)}
 .price-row-off .item-label{opacity:.55}
 .shortage-note{font-size:13.5px;line-height:1.7;color:var(--bad);background:var(--bad-bg);border:1px solid var(--bad);border-radius:12px;padding:12px 16px;margin-bottom:12px}
 .shortage-note b{display:block}
-.price-row-off::after{content:'ไม่ซื้อ';position:absolute;right:calc(14px + var(--limit-w) + var(--price-gap));bottom:2px;font-size:10.5px;line-height:1.5;color:var(--faint);pointer-events:none}
+.tier-button{width:var(--tier-w);height:var(--tier-w);padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:var(--paper-2);color:var(--muted);font-size:15px;line-height:1;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.tier-button:hover{background:var(--soft);color:var(--ink);border-color:var(--line-strong)}
+.tier-button:disabled{opacity:.35;cursor:default}
+.price-tier-row{min-height:0;padding-top:6px;padding-bottom:6px;background:var(--paper-2)}
+.tier-label{gap:8px;padding-left:34px;font-size:13px;color:var(--muted)}
+.tier-plan-tag{font-size:10.5px;font-weight:700;line-height:1.5;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 8px;white-space:nowrap}
+.tier-plan-tag[hidden]{display:none}
+.lot-part{display:block;white-space:nowrap}
+.price-row-off::after{content:'ไม่ซื้อ';position:absolute;right:calc(14px + var(--limit-w) + var(--tier-w) + 2*var(--price-gap));bottom:2px;font-size:10.5px;line-height:1.5;color:var(--faint);pointer-events:none}
 .compare-card{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:22px;position:sticky;top:84px}
 .compare-heading>span{display:block;font-family:var(--display);font-size:17px;font-weight:700;margin-bottom:12px}
 .compare-block+.compare-block{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
@@ -449,7 +457,11 @@ footer a{text-decoration:underline;text-underline-offset:3px}
   .mini-stats{grid-template-columns:1fr}
   .route-comparison-cards{grid-template-columns:1fr}
   .route-option:first-child{grid-column:auto}
-  .price-table-head,.price-row{--limit-w:78px;--price-gap:8px;grid-template-columns:minmax(0,1fr) 104px var(--limit-w);padding-left:8px;padding-right:8px}
+  .price-table-head,.price-row{--limit-w:72px;--price-gap:6px;--tier-w:28px;grid-template-columns:minmax(0,1fr) 96px var(--limit-w) var(--tier-w);padding-left:8px;padding-right:8px}
+  .tier-label{padding-left:8px}
+  /* Three controls no longer fit beside the name on a phone: name on its own line. */
+  .price-table-head,.price-row{grid-template-columns:minmax(0,1fr) var(--limit-w) var(--tier-w)}
+  .price-row .item-label,.price-table-head span:first-child{grid-column:1/-1}
   .recipe-step{grid-template-columns:34px minmax(0,1fr);gap:12px;padding:14px}
   .recipe-order{width:34px;height:34px;font-size:14px}
   .recipe-fee{grid-column:2;text-align:left;font-size:15px}
