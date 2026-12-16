@@ -177,7 +177,7 @@ function priceGroups() {
   ];
 }
 function priceRow(k) {
-  return `<div class="price-row" data-price-row="${k}"><div class="item-label">${icon(k)}<span>${copyName(k)}</span><span class="price-plan-tag" hidden></span></div><input id="price-${k}" type="text" inputmode="numeric" autocomplete="off" placeholder="ไม่ซื้อ" aria-label="ราคาต่อ${unit(k)} ${fullName(k)}" data-price="${k}" value="${state.prices[k]}"></div>`;
+  return `<div class="price-row" data-price-row="${k}"><div class="item-label">${icon(k)}<span>${copyName(k)}</span><span class="price-plan-tag" hidden></span></div><input id="price-${k}" type="text" inputmode="numeric" autocomplete="off" placeholder="ไม่ซื้อ" aria-label="ราคาต่อ${unit(k)} ${fullName(k)}" data-price="${k}" value="${state.prices[k]}"><input id="limit-${k}" class="limit-input" type="text" inputmode="numeric" autocomplete="off" placeholder="ไม่จำกัด" title="จำนวนที่ตลาดมีขายตอนนี้ · เว้นว่างถ้าไม่จำกัด" aria-label="จำนวน ${fullName(k)} ที่ตลาดมีขาย" data-limit="${k}" value="${state.limits[k]===''?'':fmt(state.limits[k])}"></div>`;
 }
 function drawPrices() {
   $('price-fields').innerHTML=priceGroups().map(g=>{
@@ -198,7 +198,9 @@ function markPlanRows(plan) {
     row.classList.toggle('price-row-planned',n>0);
     if(!tag)continue;
     tag.hidden=!n;
-    if(n)tag.textContent=`แผนนี้ซื้อ ${fmt(n)}`;
+    // Say when the plan has bought the market dry, so a stale limit is visible.
+    const limit=state.limits[row.dataset.priceRow];
+    if(n)tag.textContent=`แผนนี้ซื้อ ${fmt(n)}${limit!==''&&n>=limit?' · หมดตลาด':''}`;
   }
 }
 function compareBlock(key) {
@@ -237,9 +239,9 @@ function npcLine(key) {
 const ROUTE_LABELS = {plan:'วิธีที่แนะนำ',shadow:'แลกเองผ่าน Shadowdecon',market:'ซื้อหินจากตลาดเลย'};
 // `amount` is the stone-only cost: Reform materials are identical in all three
 // routes, so including them would hide the difference being compared.
-function routeCard(id, amount, cheapest, body) {
+function routeCard(id, amount, cheapest, body, short) {
   const best = cheapest === id;
-  return `<div class="route-option${best?' route-best':''}"><h3>${ROUTE_LABELS[id]}${best?'<span class="route-badge">ถูกที่สุด</span>':''}</h3><strong class="route-price">${z(amount)}</strong>${body}</div>`;
+  return `<div class="route-option${best?' route-best':''}"><h3>${ROUTE_LABELS[id]}${best?'<span class="route-badge">ถูกที่สุด</span>':''}</h3><strong class="route-price">${amount==null&&short?'ตลาดมีไม่พอ':z(amount)}</strong>${body}</div>`;
 }
 let lastTotal;
 // Brief visual cue when the total moves; the text itself is already final, so this is purely cosmetic.
@@ -257,7 +259,7 @@ function renderResults() {
   const planBody=`<p>ค่าซื้อวัตถุดิบเพิ่ม ${z(plan.materialCost-(plan.reformCost||0))}<br>ค่าแลก NPC ${z(plan.fees)}</p><p>${state.mode==='shadow'?'โหมด Shadowdecon · ไม่ใช้ Enhancement Ore':'เลือกทางที่ถูกที่สุดให้ทีละเม็ด · ใช้ของที่มีก่อน แล้วซื้อเฉพาะที่ยังคุ้ม'}</p><small>ยอดเดียวกับ “เงินที่ต้องเตรียมเพิ่ม” ด้านบน · <a href="#recipe">ดูขั้นตอนแลก ↓</a></small>`;
   const craftBody=`<p>ค่าซื้อวัตถุดิบเพิ่ม ${z(craft.materialCost-(craft.reformCost||0))}<br>ค่าแลก NPC ${z(craft.fees)}</p><p>ใช้ Shadowdecon ทั้งหมด ${fmt(craft.shadowRequired)} ก้อน<br>มีอยู่แล้ว ${fmt(craft.used.shadow||0)} · ต้องหาเพิ่ม ${fmt(craft.shadowAdditional)} ก้อน</p><small>ถ้าใช้ทางนี้ล้วน ๆ ไม่แตะ Enhancement Ore เลย${craft.shadowAdditional?` · ที่ขาดมาจากซื้อก้อนใหญ่ ${fmt(craft.buy.shadow||0)} และรวมจาก Rough ${fmt(craft.steps.combineShadow)} ก้อน`:''}</small>`;
   const marketBody=`<p>${copyName(market.key)}</p><p>มีอยู่แล้ว ${fmt(market.owned)} เม็ด<br>ซื้อเพิ่ม ${fmt(market.quantity)} เม็ด · ไม่ต้องแลกกับ NPC</p><small>จ่ายครั้งเดียวจบ ไม่ต้องเดินหา NPC · Shadowdecon และหินระดับล่างที่มีอยู่ไม่ถูกใช้</small>`;
-  $('route-comparison-cards').innerHTML=routeCard('plan',plan.stoneTotal,cheapest,planBody)+routeCard('shadow',craft.stoneTotal,cheapest,craftBody)+routeCard('market',market.total,cheapest,marketBody);
+  $('route-comparison-cards').innerHTML=routeCard('plan',plan.stoneTotal,cheapest,planBody,plan.short)+routeCard('shadow',craft.stoneTotal,cheapest,craftBody,craft.short)+routeCard('market',market.total,cheapest,marketBody,market.short);
   const mine=plan.stoneTotal;
   const others=[['shadow',craft.stoneTotal],['market',market.total]].filter(([,v])=>v!=null&&mine!=null&&v>mine);
   $('route-comparison-verdict').textContent=cheapest==null?'ยังเทียบไม่ได้ · ใส่ราคาหินที่ต้องการ หรือวัตถุดิบที่ยังว่างในตารางราคา'
@@ -269,14 +271,18 @@ function renderResults() {
   if(routes.reformCost)$('route-reform-note').textContent=`ทั้ง 3 ทางต้องใช้ Shadowdecon / Zelunium ของสูตรเท่ากัน (${z(routes.reformCost)}) จึงไม่นับรวมในตัวเลขที่เทียบกันนี้`;
   const baseline=R.calculate(state,true);
   $('target-name').innerHTML=`<span class="target-item-icon">${icon(state.type+'Stone'+state.grade)}</span><span>${copyName(state.type+'Stone'+state.grade,fullName(state.type+'Stone'+state.grade))} × ${fmt(state.quantity)}</span>`;
-  $('total').textContent=plan.total==null?'รอใส่ราคา':fmt(plan.total);
+  // A shortage is not a missing price: the market simply does not hold enough
+  // at the quantities entered, so name what is missing instead of a total.
+  const shortText=Object.entries(plan.shortage).map(([k,n])=>`${fullName(k)} ${fmt(n)} ${unit(k)}`).join(' · ');
+  const noTotal=plan.short?'ตลาดมีไม่พอ':'รอใส่ราคา';
+  $('total').textContent=plan.total==null?noTotal:fmt(plan.total);
   cueTotalChange($('total'),$('results'),plan.total);
-  $('sticky-total-value').textContent=plan.total==null?'รอใส่ราคา':`${fmt(plan.total)} z`;
-  $('unit-cost').textContent=plan.total==null?'ใส่ราคาวัตถุดิบที่ยังขาดในตารางด้านล่าง':state.quantity?`เฉลี่ย ${z(plan.total/state.quantity)} ต่อ 1 เม็ด`:'ใส่จำนวนหินที่ต้องการเพื่อเริ่มคำนวณ';
-  $('material-cost').textContent=plan.total==null?`${z(plan.materialCost)} + รอใส่ราคา`:z(plan.materialCost);
+  $('sticky-total-value').textContent=plan.total==null?noTotal:`${fmt(plan.total)} z`;
+  $('unit-cost').textContent=plan.short?`ยังขาด ${shortText}`:plan.total==null?'ใส่ราคาวัตถุดิบที่ยังขาดในตารางด้านล่าง':state.quantity?`เฉลี่ย ${z(plan.total/state.quantity)} ต่อ 1 เม็ด`:'ใส่จำนวนหินที่ต้องการเพื่อเริ่มคำนวณ';
+  $('material-cost').textContent=plan.total==null?`${z(plan.materialCost)} + ${plan.missingPrices.length?'รอใส่ราคา':'ส่วนที่ยังขาด'}`:z(plan.materialCost);
   $('npc-cost').textContent=z(plan.fees);
   const saved=baseline.total!=null&&plan.total!=null?baseline.total-plan.total:0;
-  $('savings').textContent=saved>0?`↘ ประหยัดไป ${z(saved)} เพราะใช้ของที่มีอยู่แล้ว · ถ้าไม่มีอะไรเลยต้องจ่าย ${z(baseline.total)}`:plan.total==null?'ⓘ ยังรวมยอดไม่ได้ · มีวัตถุดิบที่ต้องซื้อแต่ยังไม่ได้ใส่ราคา':'ⓘ ยอดนี้รวมค่าแลกทุกขั้นแล้ว · ของที่มีอยู่แล้วคิดเป็น 0 z ไม่นับราคาที่เคยซื้อมา';
+  $('savings').textContent=plan.short?'⚠ จำนวนที่ตลาดมีไม่พอทำครบ · เพิ่มจำนวนในช่อง “ตลาดมี” ลดเป้าหมาย หรือใส่ราคาวัตถุดิบทางอื่น':saved>0?`↘ ประหยัดไป ${z(saved)} เพราะใช้ของที่มีอยู่แล้ว · ถ้าไม่มีอะไรเลยต้องจ่าย ${z(baseline.total)}`:plan.total==null?'ⓘ ยังรวมยอดไม่ได้ · มีวัตถุดิบที่ต้องซื้อแต่ยังไม่ได้ใส่ราคา':'ⓘ ยอดนี้รวมค่าแลกทุกขั้นแล้ว · ของที่มีอยู่แล้วคิดเป็น 0 z ไม่นับราคาที่เคยซื้อมา';
   // Break the Shadowdecon numbers down by source. "0 ที่ต้องหาเพิ่ม" on its own
   // reads like the plan ignored the Rough Shadowdecon sitting in the inventory,
   // so say plainly that stock already covers it and how much is left over.
@@ -304,7 +310,8 @@ function renderResults() {
   $('stock-plan').hidden=!ownedRows.length;
   const rows=Object.entries(plan.buy).filter(([,v])=>v>0);
   $('shopping-count').textContent=`${rows.length} รายการ`;
-  $('shopping-list').innerHTML=rows.length?rows.map(([k,n])=>`<div class="shopping-row"><span class="item-glyph" aria-hidden="true">${icon(k)}</span><div class="shopping-item"><b>${copyName(k)}</b><small>${state.prices[k]===''?'ยังไม่ได้ใส่ราคา':`${z(state.prices[k])} / ${unit(k)}`}</small></div><div class="shopping-amount"><strong>${fmt(n)} ${unit(k)}</strong><small>${state.prices[k]===''?'ยังไม่รวมในยอด':z(n*state.prices[k])}</small></div></div>`).join(''):'<div class="empty-message">✓ ของที่มีพอแล้ว ไม่ต้องซื้ออะไรเพิ่ม'+(plan.fees?' · เตรียมแค่เงินค่าแลก NPC':'')+'</div>';
+  const shortNote=plan.short?`<div class="shortage-note"><b>⚠ ตลาดมีไม่พอ</b>ซื้อครบตามรายการด้านล่างแล้วยังขาด ${shortText} · ทุกทางที่ใส่ราคาไว้ถูกซื้อจนหมดจำนวนที่ตลาดมีแล้ว</div>`:'';
+  $('shopping-list').innerHTML=shortNote+(rows.length?rows.map(([k,n])=>`<div class="shopping-row"><span class="item-glyph" aria-hidden="true">${icon(k)}</span><div class="shopping-item"><b>${copyName(k)}</b><small>${state.prices[k]===''?'ยังไม่ได้ใส่ราคา':`${z(state.prices[k])} / ${unit(k)}`}</small></div><div class="shopping-amount"><strong>${fmt(n)} ${unit(k)}</strong><small>${state.prices[k]===''?'ยังไม่รวมในยอด':z(n*state.prices[k])}</small></div></div>`).join(''):plan.short?'':'<div class="empty-message">✓ ของที่มีพอแล้ว ไม่ต้องซื้ออะไรเพิ่ม'+(plan.fees?' · เตรียมแค่เงินค่าแลก NPC':'')+'</div>');
   const configs=[
     ['combineShadow','รวม Rough Shadowdecon → Shadowdecon',20,'Rough Shadowdecon',1,'Shadowdecon',0,'combine'],
     ['combineZelunium','รวม Rough Zelunium → Zelunium',20,'Rough Zelunium',1,'Zelunium',0,'combine'],
@@ -381,6 +388,16 @@ document.addEventListener('input',e=>{
     markNoBuy(el);
     save();clearTimeout(pending);pending=setTimeout(renderResults,90);return;
   }
+  // Market stock: blank means unlimited, 0 means nothing on sale.
+  if(el.dataset.limit){
+    const raw=String(el.value).replaceAll(',','').trim();
+    const valid=raw===''||(/^\d+$/.test(raw)&&Number(raw)<=1000000000);
+    el.classList.toggle('input-invalid',!valid);el.setAttribute('aria-invalid',String(!valid));
+    if(!valid){$('save-status').textContent='ใส่จำนวนเป็นตัวเลขเต็ม ไม่เกิน 1,000,000,000';return;}
+    state.limits[el.dataset.limit]=raw===''?'':Number(raw);
+    setPriceValue(el,raw);
+    save();clearTimeout(pending);pending=setTimeout(renderResults,90);return;
+  }
   const valid=el.validity.valid;
   el.classList.toggle('input-invalid',!valid);el.setAttribute('aria-invalid',String(!valid));
   if(!valid){$('save-status').textContent='ใส่ตัวเลขให้อยู่ในช่วงที่กำหนด';return;}
@@ -407,7 +424,7 @@ $('undo-inventory').addEventListener('click',()=>{
   drawInventory();save();renderResults();
   $('save-status').textContent='✓ คืนจำนวนให้แล้ว';
 });
-$('reset-prices').addEventListener('click',()=>{state.prices={...R.defaults().prices};drawPrices();save();$('save-status').textContent='✓ คืนราคาเริ่มต้นและบันทึกแล้ว';renderResults();});
+$('reset-prices').addEventListener('click',()=>{state.prices={...R.defaults().prices};state.limits={...R.defaults().limits};drawPrices();save();$('save-status').textContent='✓ คืนราคาเริ่มต้น ล้างจำนวนในตลาด และบันทึกแล้ว';renderResults();});
 document.querySelectorAll('.nav-item').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n===a));}));
 // Only reveal the sticky summary once the real total card has scrolled away.
 // A rAF-throttled scroll listener is used instead of IntersectionObserver so the

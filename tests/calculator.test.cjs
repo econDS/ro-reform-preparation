@@ -279,3 +279,24 @@ test('route comparison excludes Reform materials so the stone choice stays visib
  assert.equal(r.market.total,716000);
  assert.equal(r.cheapest,'plan');
 });
+
+test('market limits push the overflow to the next cheapest source', () => {
+  const base = {type:'accessory', grade:0, quantity:100,
+    prices:{accessoryOreLow:6490, accessoryStone0:45555, shadow:32000, shadowOre:''}};
+  const open = R.calculate(base);
+  assert.deepEqual(open.buy, {accessoryOreLow:500});
+  const capped = R.calculate({...base, limits:{accessoryOreLow:52}});
+  assert.deepEqual(capped.buy, {accessoryOreLow:50, accessoryStone0:90});
+  assert.equal(capped.total, 50*6490 + 10*10000 + 90*45555);
+  assert.equal(capped.short, false);
+});
+
+test('a plan the market cannot fill reports the shortage instead of a total', () => {
+  const plan = R.calculate({type:'accessory', grade:0, quantity:100,
+    prices:{accessoryOreLow:6490, accessoryStone0:45555, shadow:32000, shadowOre:''},
+    limits:{accessoryOreLow:50, accessoryStone0:20, shadow:0}});
+  assert.equal(plan.total, null);
+  assert.deepEqual(plan.shortage, {accessoryStone0:70});
+  assert.deepEqual(plan.buy, {accessoryOreLow:50, accessoryStone0:20});
+  assert.deepEqual(plan.missingPrices, []);
+});
