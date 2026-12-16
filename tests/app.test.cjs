@@ -513,3 +513,15 @@ test('Rough cards show actual lot total or missing units instead of a bogus savi
  assert.equal((html.match(/อีก 19/g)||[]).length,2);
  assert.doesNotMatch(html,/ประหยัด|ซื้อ Rough มารวมเองคุ้มกว่า/);
 });
+
+test('priced zero stock blocks the real recipe renderer without showing a purchase',()=>{
+ const s=R.defaults();Object.assign(s,{type:'accessory',grade:3,quantity:1});
+ for(const k of R.materialKeys){s.prices[k]='';s.limits[k]=0;}
+ s.inventory.accessoryStone0=26;s.prices.shadow=32000;
+ const app=boot(JSON.stringify(s));
+ assert.match(app.element('recipe-steps').innerHTML,/ยังแลกตามแผนนี้ไม่ได้/);
+ assert.doesNotMatch(app.element('recipe-steps').innerHTML,/recipe-count/);
+ assert.doesNotMatch(app.element('shopping-list').innerHTML,/data-bought="shadow"/);
+ app.input({limit:'shadow'},'1');
+ assert.equal((app.element('recipe-steps').innerHTML.match(/class="recipe-count"/g)||[]).length,4);
+});

@@ -334,3 +334,43 @@ test('Rough comparison prices all 20 units across lots and distinguishes missing
     assert.equal(R.comparison(s,key).combined,10000);
   }
 });
+
+test('priced zero stock is a shortage, not a missing price or a phantom purchase', () => {
+  const s=R.defaults(); Object.assign(s,{type:'accessory',grade:3,quantity:1});
+  for(const k of R.materialKeys){s.prices[k]='';s.limits[k]=0;}
+  s.inventory.accessoryStone0=26;
+  s.prices.shadow=32000;
+  const out=R.calculate(s);
+  assert.deepEqual(out.shortage,{accessoryStone0:1});
+  assert.deepEqual(out.buy,{});
+  assert.deepEqual(out.missingPrices,[]);
+  s.prices.accessoryStone3=300000;
+  assert.equal(R.routeComparison(s).market.short,1);
+  s.prices.accessoryStone3='';
+  s.limits.shadow=1;
+  assert.equal(R.calculate(s).total,252000);
+  s.limits.shadow=0;
+  s.tiers.shadow=[{price:33000,qty:1}];
+  assert.equal(R.calculate(s).total,253000);
+  s.tiers.shadow[0].qty=0;
+  assert.equal(R.calculate(s).short,true);
+  s.inventory.accessoryStone0=27;
+  assert.equal(R.calculate(s).total,200000);
+  s.inventory.accessoryStone0=26; s.prices.shadow='';s.tiers.shadow=[];
+  assert.equal(R.calculate(s).short,false);
+  assert.deepEqual(R.calculate(s).missingPrices,['shadow']);
+  s.prices.accessoryOreLow=20000;
+  assert.deepEqual(R.calculate(s).shortage,{accessoryStone0:1});
+});
+test('sold-out finished and Rough lots block direct Reform material targets', () => {
+  for(const {key,ore} of R.BULK){
+    const s=R.defaults();s.quantity=0;s.reform[key]=1;
+    s.prices[key]=32000;s.prices[ore]=500;s.limits[key]=0;s.limits[ore]=0;
+    const out=R.calculate(s);
+    assert.deepEqual(out.shortage,{[key]:1});
+    assert.deepEqual(out.buy,{});
+    assert.deepEqual(out.missingPrices,[]);
+    s.tiers[ore]=[{price:500,qty:20}];
+    assert.equal(R.calculate(s).total,10000);
+  }
+});

@@ -27,6 +27,9 @@
     for (const t of s.tiers[k] || []) push(t.price, t.qty);
     return out.sort((a, b) => a.price - b.price);
   }
+  // A quote can exist even if every lot has zero stock.
+  const hasQuote = (s,k) => Number.isFinite(price(s.prices[k])) ||
+    s.tiers[k].some(t => Number.isFinite(price(t.price)));
   // How n bought units split across the lots, cheapest first.
   function split(list, n) {
     const out = [];
@@ -101,7 +104,7 @@
     // the lots run out (or when the item has no price at all).
     const lotCache = {};
     const lotsOf = k => lotCache[k] || (lotCache[k] = lots(s, k));
-    const priced = k => lotsOf(k).length > 0;
+    const priced = k => hasQuote(s,k);
     const cum = (k, n) => {
       if (n <= 0) return 0;
       let total = 0;
@@ -290,8 +293,7 @@
     const bulk = BULK.find(b => b.key === key) || BULK[0];
     // Price only executable purchases from the cheapest available lots.
     const quote = (item, n) => {
-      const priced = Number.isFinite(price(s.prices[item])) ||
-        s.tiers[item].some(t => Number.isFinite(price(t.price)));
+      const priced = hasQuote(s,item);
       const {parts, unfilled} = split(lots(s, item), n);
       return {cost:unfilled ? null : parts.reduce((sum, part) => sum + part.n*part.price, 0),
         short:priced ? unfilled : null};
@@ -312,7 +314,7 @@
     // stone cost only; folding a 1.2M Zelunium bill into all three would bury
     // the difference the player is actually choosing between.
     const filled=split(stoneLots,quantity);
-    const marketShort=stoneLots.length?filled.unfilled:0;
+    const marketShort=hasQuote(s,key)?filled.unfilled:0;
     const marketStone=quantity===0?0:marketShort||!stoneLots.length?null:filled.parts.reduce((sum,part)=>sum+part.n*part.price,0);
     const bare={...s, reform:{shadow:0, zelunium:0}};
     const marketReform=calculate({...bare, quantity:0, reform:s.reform});
